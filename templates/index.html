@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Búsqueda en Grafos — Perú</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0e17; --surface:#111827; --surface2:#1a2234; --border:#1f2d45;
+    --accent:#00d4ff; --accent2:#ff6b35; --accent3:#7c3aed;
+    --green:#10b981; --yellow:#f59e0b; --text:#e2e8f0; --muted:#64748b;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;}
+
+  header{padding:13px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:13px;background:var(--surface);z-index:100;}
+  .logo{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent3));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+  .hdr-title h1{font-size:16px;font-weight:800;letter-spacing:-.5px;}
+  .hdr-title p{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;}
+  .hdr-badge{margin-left:auto;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);padding:3px 11px;border-radius:20px;font-size:10px;font-family:'Space Mono',monospace;color:var(--accent);}
+
+  .main-layout{display:grid;grid-template-columns:380px 1fr;flex:1;overflow:hidden;height:calc(100vh - 62px);}
+
+  /* PANEL */
+  .panel{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+  .tabs{display:flex;border-bottom:1px solid var(--border);}
+  .tab{flex:1;padding:10px;text-align:center;font-size:10px;font-weight:700;color:var(--muted);cursor:pointer;transition:all .2s;border-bottom:2px solid transparent;text-transform:uppercase;letter-spacing:.6px;}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent);background:rgba(0,212,255,.04);}
+  .panel-body{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:13px;}
+  .panel-body::-webkit-scrollbar{width:3px;}
+  .panel-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+  .tab-view{display:none;}
+  .tab-view.active{display:flex;flex-direction:column;gap:13px;}
+
+  /* FORM */
+  .flabel{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.1px;color:var(--muted);margin-bottom:5px;display:block;}
+  .sel-wrap{position:relative;}
+  .sel-wrap::after{content:'▾';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--accent);pointer-events:none;font-size:11px;}
+  select{width:100%;padding:9px 28px 9px 11px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:'Space Mono',monospace;font-size:11px;appearance:none;cursor:pointer;transition:border-color .2s;}
+  select:focus{outline:none;border-color:var(--accent);}
+  .swap-btn{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:7px;cursor:pointer;color:var(--muted);font-size:11px;transition:all .2s;width:100%;}
+  .swap-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* ALG GRID — 2 columnas */
+  .alg-section-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px;}
+  .alg-group{margin-bottom:10px;}
+  .alg-group-label{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:4px 0;border-bottom:1px solid var(--border);margin-bottom:6px;}
+  .alg-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+  .alg-check{display:flex;align-items:center;gap:7px;padding:8px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;cursor:pointer;transition:all .2s;user-select:none;}
+  .alg-check:has(input:checked){border-color:rgba(255,255,255,.14);}
+  .alg-check input{display:none;}
+  .alg-check input:checked ~ .alg-dot{opacity:1;transform:scale(1);box-shadow:0 0 7px currentColor;}
+  .alg-check input:checked ~ .alg-info .alg-name{color:var(--text);}
+  .alg-dot{width:9px;height:9px;border-radius:50%;opacity:.2;transform:scale(.7);transition:all .25s;flex-shrink:0;}
+  .alg-info{display:flex;flex-direction:column;gap:1px;}
+  .alg-name{font-size:11px;font-weight:700;color:var(--muted);transition:color .2s;line-height:1.2;}
+  .alg-desc{font-size:9px;color:var(--muted);font-family:'Space Mono',monospace;}
+
+  /* BOTONES */
+  .btn-run{padding:12px;background:linear-gradient(135deg,var(--accent),#0099bb);border:none;border-radius:9px;color:#000;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;cursor:pointer;transition:all .2s;letter-spacing:.4px;}
+  .btn-run:hover{transform:translateY(-1px);box-shadow:0 5px 18px rgba(0,212,255,.3);}
+  .btn-run:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;}
+  .btn-sec{padding:8px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--muted);font-family:'Syne',sans-serif;font-size:11px;cursor:pointer;transition:all .2s;width:100%;}
+  .btn-sec:hover{border-color:var(--accent2);color:var(--accent2);}
+  .btn-row{display:flex;gap:6px;}
+  .btn-row .btn-sec{flex:1;}
+
+  /* LOADER */
+  .loader{display:none;align-items:center;gap:8px;padding:9px 11px;background:rgba(0,212,255,.05);border:1px solid rgba(0,212,255,.2);border-radius:7px;font-size:11px;color:var(--accent);font-family:'Space Mono',monospace;}
+  .loader.active{display:flex;}
+  .spin{width:13px;height:13px;border:2px solid rgba(0,212,255,.2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* WINNER BANNER */
+  .winner-banner{border-radius:9px;padding:13px 15px;background:linear-gradient(135deg,rgba(16,185,129,.14),rgba(16,185,129,.04));border:1px solid rgba(16,185,129,.4);display:flex;align-items:center;gap:11px;animation:slideIn .4s ease;}
+  .w-crown{font-size:20px;}
+  .w-info{flex:1;}
+  .w-label{font-size:9px;text-transform:uppercase;letter-spacing:1.1px;color:var(--green);font-weight:700;}
+  .w-name{font-size:17px;font-weight:800;line-height:1.1;}
+  .w-sub{font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);}
+  .w-stats{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
+  .w-stat{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);}
+  .w-stat span{color:var(--green);font-weight:700;}
+  @keyframes slideIn{from{opacity:0;transform:translateY(7px);}to{opacity:1;transform:none;}}
+
+  /* RESULT CARDS */
+  .result-card{border-radius:9px;border:1px solid var(--border);overflow:hidden;animation:slideIn .3s ease;}
+  .result-card.is-winner{border-color:rgba(16,185,129,.4);}
+  .result-card.is-winner .rcard-hdr{background:rgba(16,185,129,.07);}
+  .rcard-hdr{display:flex;align-items:center;padding:8px 13px;gap:9px;background:var(--surface2);}
+  .rcard-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .rcard-alg{font-size:12px;font-weight:700;flex:1;}
+  .rcard-dist{font-family:'Space Mono',monospace;font-size:11px;color:var(--accent);}
+  .winner-tag{font-size:8px;padding:2px 6px;border-radius:9px;background:rgba(16,185,129,.2);color:var(--green);font-weight:700;}
+  .rcard-body{padding:9px 13px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;background:var(--surface);border-top:1px solid var(--border);}
+  .metric{display:flex;flex-direction:column;gap:2px;}
+  .metric-l{font-size:8px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);}
+  .metric-v{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;}
+  .metric-v.best{color:var(--green);}
+  .rcard-route{padding:0 13px 9px;font-size:9px;font-family:'Space Mono',monospace;color:var(--muted);word-break:break-all;background:var(--surface);}
+  .route-l{font-size:8px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:3px;}
+
+  /* CHARTS */
+  .chart-box{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:13px;margin-bottom:9px;}
+  .chart-ttl{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:9px;font-weight:700;}
+  .bar-chart{display:flex;flex-direction:column;gap:5px;}
+  .bar-row{display:flex;align-items:center;gap:7px;}
+  .bar-lbl{font-family:'Space Mono',monospace;font-size:9px;width:70px;text-align:right;color:var(--muted);flex-shrink:0;}
+  .bar-track{flex:1;height:19px;background:var(--surface);border-radius:3px;overflow:hidden;position:relative;}
+  .bar-fill{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:6px;font-family:'Space Mono',monospace;font-size:8px;font-weight:700;color:rgba(0,0,0,.85);transition:width .7s cubic-bezier(.4,0,.2,1);white-space:nowrap;min-width:30px;}
+  .bar-star{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:10px;}
+
+  /* EXPERIMENTOS */
+  .exp-caso{background:var(--surface2);border:1px solid var(--border);border-radius:9px;overflow:hidden;margin-bottom:9px;}
+  .exp-ttl{padding:9px 13px;font-size:12px;font-weight:700;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;}
+  .exp-dot{width:5px;height:5px;border-radius:50%;background:var(--accent2);flex-shrink:0;}
+  .exp-tbl{width:100%;border-collapse:collapse;font-family:'Space Mono',monospace;font-size:10px;}
+  .exp-tbl th{padding:6px 9px;text-align:left;font-size:8px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);border-bottom:1px solid var(--border);background:var(--surface);}
+  .exp-tbl td{padding:6px 9px;border-bottom:1px solid rgba(31,45,69,.4);}
+  .exp-tbl tr:last-child td{border-bottom:none;}
+  .bv{color:var(--green);font-weight:700;}
+
+  /* MAPA */
+  .map-area{position:relative;flex:1;}
+  #map{width:100%;height:100%;}
+
+  .map-winner{position:absolute;top:13px;right:13px;z-index:10;background:var(--surface);border:1px solid rgba(16,185,129,.5);border-radius:11px;padding:13px 15px;min-width:190px;box-shadow:0 4px 20px rgba(0,0,0,.5);display:none;animation:fadeIn .3s ease;}
+  .map-winner.visible{display:block;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-5px);}to{opacity:1;transform:none;}}
+  .mw-label{font-size:8px;text-transform:uppercase;letter-spacing:1.1px;color:var(--green);font-weight:700;margin-bottom:3px;}
+  .mw-name{font-size:18px;font-weight:800;line-height:1;margin-bottom:7px;}
+  .mw-row{display:flex;justify-content:space-between;margin-bottom:4px;}
+  .mw-key{font-size:9px;color:var(--muted);}
+  .mw-val{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;}
+
+  /* CONTROLES DE RUTA */
+  .map-controls{position:absolute;bottom:13px;left:13px;z-index:10;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:11px 13px;display:none;flex-direction:column;gap:5px;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:210px;}
+  .map-controls.visible{display:flex;}
+  .mc-title{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;margin-bottom:3px;}
+  .mc-toggle{display:flex;align-items:center;gap:7px;cursor:pointer;padding:3px 0;user-select:none;}
+  .mc-line{width:16px;height:3px;border-radius:2px;flex-shrink:0;transition:opacity .2s;}
+  .mc-toggle.off .mc-line{opacity:.18;}
+  .mc-toggle.off .mc-lbl{color:var(--muted);}
+  .mc-lbl{font-size:11px;font-weight:600;flex:1;transition:color .2s;}
+  .mc-km{font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);}
+
+  /* LEYENDA */
+  .map-legend{position:absolute;top:13px;left:13px;z-index:10;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:11px 13px;display:none;box-shadow:0 4px 14px rgba(0,0,0,.4);}
+  .map-legend.visible{display:block;}
+  .ml-title{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;margin-bottom:7px;}
+  .ml-item{display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:10px;}
+  .ml-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .ml-line{width:16px;height:3px;border-radius:2px;flex-shrink:0;}
+
+  .map-status{position:absolute;bottom:13px;right:13px;z-index:10;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:4px 12px;font-size:9px;font-family:'Space Mono',monospace;color:var(--muted);white-space:nowrap;}
+
+  .empty-state{text-align:center;padding:26px 14px;color:var(--muted);font-size:11px;}
+  .empty-icon{font-size:28px;margin-bottom:7px;}
+  ::-webkit-scrollbar{width:3px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🗺️</div>
+  <div class="hdr-title">
+    <h1>Búsqueda en Grafos — Perú</h1>
+    <p>9 algoritmos · 196 provincias · grafo completo</p>
+  </div>
+  <div class="hdr-badge" id="prov-count">Cargando...</div>
+</header>
+
+<div class="main-layout">
+
+  <!-- PANEL -->
+  <div class="panel">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('busqueda')">Búsqueda</div>
+      <div class="tab" onclick="switchTab('resultados')">Resultados</div>
+      <div class="tab" onclick="switchTab('experimentos')">Experimentos</div>
+    </div>
+    <div class="panel-body">
+
+      <!-- ── TAB BÚSQUEDA ── -->
+      <div class="tab-view active" id="tab-busqueda">
+
+        <div>
+          <label class="flabel">Provincia Origen</label>
+          <div class="sel-wrap"><select id="sel-origen"><option value="">— Seleccionar —</option></select></div>
+        </div>
+        <button class="swap-btn" onclick="swapProvincias()">⇅ &nbsp;Intercambiar origen y destino</button>
+        <div>
+          <label class="flabel">Provincia Destino</label>
+          <div class="sel-wrap"><select id="sel-destino"><option value="">— Seleccionar —</option></select></div>
+        </div>
+
+        <!-- ALGORITMOS -->
+        <div>
+          <div class="alg-section-title">Algoritmos a ejecutar</div>
+
+          <div class="alg-group">
+            <div class="alg-group-label">Búsqueda clásica</div>
+            <div class="alg-grid">
+              <label class="alg-check"><input type="checkbox" value="dfs" checked><div class="alg-dot" style="background:#ef4444"></div><div class="alg-info"><span class="alg-name">DFS</span><span class="alg-desc">Profundidad</span></div></label>
+              <label class="alg-check"><input type="checkbox" value="bfs" checked><div class="alg-dot" style="background:#3b82f6"></div><div class="alg-info"><span class="alg-name">BFS</span><span class="alg-desc">Anchura</span></div></label>
+              <label class="alg-check"><input type="checkbox" value="greedy" checked><div class="alg-dot" style="background:#f59e0b"></div><div class="alg-info"><span class="alg-name">Greedy</span><span class="alg-desc">Goloso / Voraz</span></div></label>
+              <label class="alg-check"><input type="checkbox" value="bidireccional" checked><div class="alg-dot" style="background:#06b6d4"></div><div class="alg-info"><span class="alg-name">Bidireccional</span><span class="alg-desc">Doble frente</span></div></label>
+            </div>
+          </div>
+
+          <div class="alg-group">
+            <div class="alg-group-label">Heurística / Óptimos</div>
+            <div class="alg-grid">
+              <label class="alg-check"><input type="checkbox" value="astar" checked><div class="alg-dot" style="background:#10b981"></div><div class="alg-info"><span class="alg-name">A*</span><span class="alg-desc">Heurístico óptimo</span></div></label>
+              <label class="alg-check"><input type="checkbox" value="idastar" checked><div class="alg-dot" style="background:#84cc16"></div><div class="alg-info"><span class="alg-name">IDA*</span><span class="alg-desc">A* iterativo</span></div></label>
+              <label class="alg-check"><input type="checkbox" value="dijkstra" checked><div class="alg-dot" style="background:#f97316"></div><div class="alg-info"><span class="alg-name">Dijkstra</span><span class="alg-desc">Costo real mín.</span></div></label>
+            </div>
+          </div>
+
+          <div class="alg-group">
+            <div class="alg-group-label">Metaheurística / Prog. dinámica</div>
+            <div class="alg-grid">
+              <label class="alg-check"><input type="checkbox" value="genetico" checked><div class="alg-dot" style="background:#a855f7"></div><div class="alg-info"><span class="alg-name">Genético</span><span class="alg-desc">Evolutivo</span></div></label>
+              <label class="alg-check"><input type="checkbox" value="floydwarshall" checked><div class="alg-dot" style="background:#ec4899"></div><div class="alg-info"><span class="alg-name">Floyd-Warshall</span><span class="alg-desc">Prog. dinámica</span></div></label>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn-sec" onclick="selAll(true)">✓ Todos</button>
+            <button class="btn-sec" onclick="selAll(false)">✕ Ninguno</button>
+          </div>
+        </div>
+
+        <div class="loader" id="loader"><div class="spin"></div><span id="loader-txt">Ejecutando...</span></div>
+        <button class="btn-run" onclick="ejecutarBusqueda()">▶ &nbsp;EJECUTAR BÚSQUEDA</button>
+        <button class="btn-sec" onclick="cargarExperimentos()">⚗ &nbsp;Casos de experimento</button>
+      </div>
+
+      <!-- ── TAB RESULTADOS ── -->
+      <div class="tab-view" id="tab-resultados">
+        <div class="empty-state" id="empty-results"><div class="empty-icon">📊</div><p>Ejecuta una búsqueda para ver los resultados comparativos</p></div>
+        <div id="results-container" style="display:none">
+          <div id="winner-cont"></div>
+          <div id="charts-cont"></div>
+          <div id="cards-cont"></div>
+        </div>
+      </div>
+
+      <!-- ── TAB EXPERIMENTOS ── -->
+      <div class="tab-view" id="tab-experimentos">
+        <div class="empty-state" id="empty-exp"><div class="empty-icon">⚗</div><p>Carga los casos de experimento para ver la comparativa sobre 4 rutas</p></div>
+        <div id="exp-container"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MAPA -->
+  <div class="map-area">
+    <div id="map"></div>
+
+    <div class="map-legend" id="map-legend">
+      <div class="ml-title">Leyenda</div>
+      <div id="ml-items">
+        <div class="ml-item"><div class="ml-dot" style="background:#00d4ff"></div><span>Origen</span></div>
+        <div class="ml-item"><div class="ml-dot" style="background:#ff6b35"></div><span>Destino</span></div>
+      </div>
+    </div>
+
+    <div class="map-winner" id="map-winner">
+      <div class="mw-label">🏆 Mejor ruta</div>
+      <div class="mw-name" id="mw-name">—</div>
+      <div class="mw-row"><span class="mw-key">Distancia</span><span class="mw-val" id="mw-dist">—</span></div>
+      <div class="mw-row"><span class="mw-key">Tiempo</span><span class="mw-val" id="mw-time">—</span></div>
+      <div class="mw-row"><span class="mw-key">Nodos</span><span class="mw-val" id="mw-nodos">—</span></div>
+      <div class="mw-row"><span class="mw-key">Saltos</span><span class="mw-val" id="mw-saltos">—</span></div>
+    </div>
+
+    <div class="map-controls" id="map-controls">
+      <div class="mc-title">Rutas visibles</div>
+      <div id="mc-list"></div>
+    </div>
+
+    <div class="map-status" id="map-status">Cargando mapa...</div>
+  </div>
+</div>
+
+<script>
+// ── COLORES POR ALGORITMO ─────────────────────────────────────
+const COLORS = {
+  'DFS':           '#ef4444',
+  'BFS':           '#3b82f6',
+  'Greedy':        '#f59e0b',
+  'Bidireccional': '#06b6d4',
+  'A*':            '#10b981',
+  'IDA*':          '#84cc16',
+  'Dijkstra':      '#f97316',
+  'Genético':      '#a855f7',
+  'Floyd-Warshall':'#ec4899',
+};
+const WEIGHTS = {
+  'DFS':2,'BFS':2,'Greedy':2.5,'Bidireccional':2.5,
+  'A*':3,'IDA*':3,'Dijkstra':2.5,'Genético':2.5,'Floyd-Warshall':3
+};
+
+// ── ESTADO ────────────────────────────────────────────────────
+let map, provinciasData = {};
+let polylines = {}, routeVisible = {}, specialMarkers = [];
+let activeTab = 'busqueda';
+
+// ── TABS ──────────────────────────────────────────────────────
+function switchTab(t) {
+  activeTab = t;
+  document.querySelectorAll('.tab').forEach((el,i) =>
+    el.classList.toggle('active', ['busqueda','resultados','experimentos'][i]===t));
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+  document.getElementById('tab-'+t).classList.add('active');
+}
+
+// ── SELECCIONAR TODOS / NINGUNO ───────────────────────────────
+function selAll(state) {
+  document.querySelectorAll('#tab-busqueda input[type=checkbox]').forEach(cb => cb.checked = state);
+}
+
+// ── GOOGLE MAPS ───────────────────────────────────────────────
+function initMap() {
+  map = new google.maps.Map(document.getElementById('map'), {
+    center:{lat:-9.19,lng:-75.0}, zoom:5,
+    mapTypeId:'roadmap',
+    styles:[
+      {elementType:'geometry',stylers:[{color:'#0d1420'}]},
+      {elementType:'labels.text.fill',stylers:[{color:'#4a5568'}]},
+      {elementType:'labels.text.stroke',stylers:[{color:'#0a0e17'}]},
+      {featureType:'administrative.country',elementType:'geometry.stroke',stylers:[{color:'#2d3a55'}]},
+      {featureType:'administrative.province',elementType:'geometry.stroke',stylers:[{color:'#1a2535'}]},
+      {featureType:'administrative',elementType:'labels.text.fill',stylers:[{color:'#556080'}]},
+      {featureType:'water',elementType:'geometry',stylers:[{color:'#060d1a'}]},
+      {featureType:'road',stylers:[{visibility:'off'}]},
+      {featureType:'poi',stylers:[{visibility:'off'}]},
+      {featureType:'transit',stylers:[{visibility:'off'}]},
+      {featureType:'landscape',elementType:'geometry',stylers:[{color:'#111827'}]},
+    ],
+    zoomControl:true, mapTypeControl:false, streetViewControl:false,
+    scaleControl:true, fullscreenControl:true,
+  });
+  cargarProvincias();
+}
+
+async function cargarProvincias() {
+  const res = await fetch('/api/provincias');
+  const data = await res.json();
+  provinciasData = data.coordenadas;
+  document.getElementById('prov-count').textContent = `${data.total} provincias`;
+  document.getElementById('map-status').textContent = `Grafo completo · ${data.total} nodos`;
+
+  const sO = document.getElementById('sel-origen');
+  const sD = document.getElementById('sel-destino');
+  data.provincias.sort().forEach(p => {
+    sO.add(new Option(p,p)); sD.add(new Option(p,p));
+  });
+
+  // Marcadores base
+  data.provincias.forEach(nombre => {
+    const c = data.coordenadas[nombre];
+    const m = new google.maps.Marker({
+      position:{lat:c.lat,lng:c.lng}, map, title:nombre,
+      icon:{path:google.maps.SymbolPath.CIRCLE,scale:3,fillColor:'#1e2d44',fillOpacity:1,strokeColor:'#2d4060',strokeWeight:1}
+    });
+    const iw = new google.maps.InfoWindow({content:`<div style="color:#000;font-family:monospace;font-size:11px;padding:2px 5px">${nombre}</div>`});
+    m.addListener('mouseover',()=>iw.open(map,m));
+    m.addListener('mouseout',()=>iw.close());
+  });
+
+  sO.value = 'Lima'; sD.value = 'Cusco';
+}
+
+function swapProvincias() {
+  const o=document.getElementById('sel-origen'), d=document.getElementById('sel-destino');
+  const tmp=o.value; o.value=d.value; d.value=tmp;
+}
+
+// ── LIMPIAR MAPA ──────────────────────────────────────────────
+function limpiarMapa() {
+  Object.values(polylines).forEach(p=>p.setMap(null));
+  polylines={}; routeVisible={};
+  specialMarkers.forEach(m=>m.setMap(null)); specialMarkers=[];
+  document.getElementById('map-controls').classList.remove('visible');
+  document.getElementById('map-winner').classList.remove('visible');
+  document.getElementById('map-legend').classList.remove('visible');
+}
+
+// ── DIBUJAR RUTAS ─────────────────────────────────────────────
+function dibujarRutas(resultados, oc, dc, ganador) {
+  limpiarMapa();
+  const mlItems = document.getElementById('ml-items');
+  mlItems.innerHTML = `
+    <div class="ml-item"><div class="ml-dot" style="background:#00d4ff"></div><span>Origen</span></div>
+    <div class="ml-item"><div class="ml-dot" style="background:#ff6b35"></div><span>Destino</span></div>`;
+  const mcList = document.getElementById('mc-list');
+  mcList.innerHTML = '';
+
+  const validas = resultados.filter(r=>r.encontrado && r.coordenadas_ruta?.length>=2);
+
+  validas.forEach((r,idx) => {
+    const color = COLORS[r.algoritmo]||'#aaa';
+    const esW = r.algoritmo === ganador?.algoritmo;
+    const peso = esW ? 6 : (WEIGHTS[r.algoritmo]||2);
+    const opac = esW ? 1.0 : 0.5;
+
+    const path = r.coordenadas_ruta.map(c=>({lat:c.lat,lng:c.lng}));
+    const poly = new google.maps.Polyline({
+      path, geodesic:true,
+      strokeColor:color, strokeOpacity:opac, strokeWeight:peso,
+      zIndex: esW ? 20 : (idx+1), map,
+    });
+
+    poly.addListener('mouseover', e=>{
+      new google.maps.InfoWindow({
+        content:`<div style="font-family:monospace;font-size:11px;padding:3px 7px;color:#000"><b>${r.algoritmo}</b><br>${r.distancia_km} km · ${(r.ruta?.length||1)-1} saltos</div>`,
+        position:e.latLng
+      }).open(map);
+    });
+
+    polylines[r.algoritmo] = poly;
+    routeVisible[r.algoritmo] = true;
+
+    // Leyenda
+    mlItems.innerHTML += `<div class="ml-item"><div class="ml-line" style="background:${color};height:3px;width:16px;border-radius:2px;flex-shrink:0"></div><span style="${esW?'color:#10b981;font-weight:700':''}">${r.algoritmo}${esW?' ★':''}</span></div>`;
+
+    // Toggle
+    const tog = document.createElement('div');
+    tog.className = 'mc-toggle';
+    tog.dataset.alg = r.algoritmo;
+    tog.innerHTML = `<div class="mc-line" style="background:${color}"></div><span class="mc-lbl" style="${esW?'color:#10b981':''}">${r.algoritmo}${esW?' ★':''}</span><span class="mc-km">${r.distancia_km}km</span>`;
+    tog.addEventListener('click', ()=>toggleRuta(r.algoritmo, tog));
+    mcList.appendChild(tog);
+  });
+
+  // Marcadores especiales
+  [
+    {pos:oc, color:'#00d4ff', title:'Origen'},
+    {pos:dc, color:'#ff6b35', title:'Destino'}
+  ].forEach(({pos,color,title}) => {
+    specialMarkers.push(new google.maps.Marker({
+      position:pos, map, title, zIndex:100,
+      icon:{path:google.maps.SymbolPath.CIRCLE,scale:11,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2.5}
+    }));
+  });
+
+  document.getElementById('map-legend').classList.add('visible');
+  if(validas.length) document.getElementById('map-controls').classList.add('visible');
+
+  // Card ganador
+  if(ganador) {
+    const gc = COLORS[ganador.algoritmo]||'#10b981';
+    document.getElementById('mw-name').textContent = ganador.algoritmo;
+    document.getElementById('mw-name').style.color = gc;
+    document.getElementById('mw-dist').textContent = ganador.distancia_km+' km';
+    document.getElementById('mw-time').textContent = ganador.tiempo_ms+' ms';
+    document.getElementById('mw-nodos').textContent = ganador.nodos_explorados.toLocaleString();
+    document.getElementById('mw-saltos').textContent = (ganador.ruta?.length||1)-1;
+    document.getElementById('map-winner').classList.add('visible');
+  }
+
+  // Zoom a ruta ganadora
+  if(ganador?.coordenadas_ruta?.length) {
+    const bounds = new google.maps.LatLngBounds();
+    ganador.coordenadas_ruta.forEach(c=>bounds.extend({lat:c.lat,lng:c.lng}));
+    map.fitBounds(bounds,{top:30,right:220,bottom:50,left:30});
+  }
+}
+
+function toggleRuta(alg, el) {
+  const poly = polylines[alg]; if(!poly) return;
+  if(routeVisible[alg]) { poly.setMap(null); routeVisible[alg]=false; el.classList.add('off'); }
+  else                  { poly.setMap(map);  routeVisible[alg]=true;  el.classList.remove('off'); }
+}
+
+// ── EJECUTAR BÚSQUEDA ─────────────────────────────────────────
+async function ejecutarBusqueda() {
+  const origen  = document.getElementById('sel-origen').value;
+  const destino = document.getElementById('sel-destino').value;
+  if(!origen||!destino){ alert('Selecciona origen y destino'); return; }
+  if(origen===destino) { alert('Origen y destino deben ser diferentes'); return; }
+
+  const algs = [...document.querySelectorAll('#tab-busqueda input:checked')].map(i=>i.value);
+  if(!algs.length){ alert('Selecciona al menos un algoritmo'); return; }
+
+  const loader = document.getElementById('loader');
+  const loaderTxt = document.getElementById('loader-txt');
+  loaderTxt.textContent = `Ejecutando ${algs.length} algoritmo${algs.length>1?'s':''}...`;
+  loader.classList.add('active');
+  document.querySelector('.btn-run').disabled = true;
+
+  try {
+    const res = await fetch('/api/buscar',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({origen, destino, algoritmos:algs})
+    });
+    const data = await res.json();
+    if(data.error){ alert(data.error); return; }
+
+    const ganador = getGanador(data.resultados);
+    renderResultados(data, ganador);
+    dibujarRutas(
+      data.resultados,
+      {lat:data.origen_coords.lat, lng:data.origen_coords.lng},
+      {lat:data.destino_coords.lat, lng:data.destino_coords.lng},
+      ganador
+    );
+    switchTab('resultados');
+    document.getElementById('map-status').textContent =
+      `${origen} → ${destino} · ${data.resultados.filter(r=>r.encontrado).length} algoritmos`;
+
+  } catch(e){ alert('Error de conexión'); console.error(e); }
+  finally {
+    loader.classList.remove('active');
+    document.querySelector('.btn-run').disabled = false;
+  }
+}
+
+function getGanador(resultados) {
+  const v = resultados.filter(r=>r.encontrado && r.distancia_km>0);
+  return v.length ? v.reduce((b,r)=>r.distancia_km<b.distancia_km?r:b, v[0]) : null;
+}
+
+// ── RENDER RESULTADOS ─────────────────────────────────────────
+function renderResultados(data, ganador) {
+  document.getElementById('empty-results').style.display = 'none';
+  document.getElementById('results-container').style.display = 'block';
+  document.getElementById('winner-cont').innerHTML = '';
+  document.getElementById('charts-cont').innerHTML = '';
+  document.getElementById('cards-cont').innerHTML = '';
+
+  const rs = data.resultados.filter(r=>r.encontrado);
+  if(!rs.length){ document.getElementById('empty-results').style.display='block'; document.getElementById('results-container').style.display='none'; return; }
+
+  const minD = Math.min(...rs.map(r=>r.distancia_km));
+  const minT = Math.min(...rs.map(r=>r.tiempo_ms));
+  const minN = Math.min(...rs.map(r=>r.nodos_explorados));
+  const maxD = Math.max(...rs.map(r=>r.distancia_km));
+  const maxT = Math.max(...rs.map(r=>r.tiempo_ms));
+  const maxN = Math.max(...rs.map(r=>r.nodos_explorados));
+
+  // Banner ganador
+  if(ganador){
+    const gc = COLORS[ganador.algoritmo]||'#10b981';
+    document.getElementById('winner-cont').innerHTML = `
+      <div class="winner-banner">
+        <div class="w-crown">🏆</div>
+        <div class="w-info">
+          <div class="w-label">Mejor ruta · menor distancia</div>
+          <div class="w-name" style="color:${gc}">${ganador.algoritmo}</div>
+          <div class="w-sub">${ganador.distancia_km} km · ${(ganador.ruta?.length||1)-1} saltos</div>
+        </div>
+        <div class="w-stats">
+          <div class="w-stat"><span>${ganador.tiempo_ms}ms</span> tiempo</div>
+          <div class="w-stat"><span>${ganador.nodos_explorados.toLocaleString()}</span> nodos</div>
+        </div>
+      </div>`;
+  }
+
+  // Gráficas
+  const charts = document.getElementById('charts-cont');
+  charts.innerHTML =
+    barChart('📍 Distancia total (km)', rs.map(r=>({label:r.algoritmo,value:r.distancia_km,max:maxD,color:COLORS[r.algoritmo],fmt:v=>v.toFixed(0)+'km',best:r.distancia_km===minD}))) +
+    barChart('⚡ Tiempo de ejecución (ms)', rs.map(r=>({label:r.algoritmo,value:r.tiempo_ms,max:maxT,color:COLORS[r.algoritmo],fmt:v=>v.toFixed(2)+'ms',best:r.tiempo_ms===minT}))) +
+    barChart('🔍 Nodos explorados', rs.map(r=>({label:r.algoritmo,value:r.nodos_explorados,max:maxN,color:COLORS[r.algoritmo],fmt:v=>v.toLocaleString(),best:r.nodos_explorados===minN})));
+
+  // Cards
+  const cards = document.getElementById('cards-cont');
+  rs.forEach((r,i) => {
+    const c = COLORS[r.algoritmo]||'#aaa';
+    const esW = r.distancia_km===minD;
+    cards.innerHTML += `
+      <div class="result-card ${esW?'is-winner':''}" style="animation-delay:${i*50}ms">
+        <div class="rcard-hdr">
+          <div class="rcard-dot" style="background:${c};box-shadow:0 0 6px ${c}"></div>
+          <span class="rcard-alg">${r.algoritmo}</span>
+          ${esW?'<span class="winner-tag">★ GANADOR</span>':''}
+          <span class="rcard-dist">${r.distancia_km} km</span>
+        </div>
+        <div class="rcard-body">
+          <div class="metric"><div class="metric-l">Tiempo</div><div class="metric-v ${r.tiempo_ms===minT?'best':''}">${r.tiempo_ms}ms</div></div>
+          <div class="metric"><div class="metric-l">Nodos</div><div class="metric-v ${r.nodos_explorados===minN?'best':''}">${r.nodos_explorados.toLocaleString()}</div></div>
+          <div class="metric"><div class="metric-l">Saltos</div><div class="metric-v">${(r.ruta?.length||1)-1}</div></div>
+        </div>
+        <div class="rcard-route"><div class="route-l">Ruta</div>${r.ruta?r.ruta.join(' → '):'—'}</div>
+      </div>`;
+  });
+}
+
+function barChart(titulo, items) {
+  const rows = items.map(it => {
+    const pct = it.max>0 ? Math.max((it.value/it.max)*100,2) : 2;
+    return `<div class="bar-row">
+      <div class="bar-lbl">${it.label}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${pct}%;background:${it.color}${it.best?'':'99'}">${it.fmt(it.value)}</div>
+        ${it.best?'<div class="bar-star">★</div>':''}
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="chart-box"><div class="chart-ttl">${titulo}</div><div class="bar-chart">${rows}</div></div>`;
+}
+
+// ── EXPERIMENTOS ──────────────────────────────────────────────
+async function cargarExperimentos() {
+  const loader = document.getElementById('loader');
+  document.getElementById('loader-txt').textContent = 'Ejecutando 4 experimentos (9 algoritmos c/u)...';
+  loader.classList.add('active');
+  document.querySelector('.btn-run').disabled = true;
+
+  try {
+    const res = await fetch('/api/experimentos');
+    const data = await res.json();
+    const cont = document.getElementById('exp-container');
+    document.getElementById('empty-exp').style.display='none';
+    cont.innerHTML='';
+
+    data.experimentos.forEach(exp=>{
+      const rs = exp.resultados.filter(r=>r.encontrado);
+      if(!rs.length) return;
+      const minD = Math.min(...rs.map(r=>r.distancia_km));
+      const minT = Math.min(...rs.map(r=>r.tiempo_ms));
+      const ganador = rs.find(r=>r.distancia_km===minD);
+      const gc = COLORS[ganador?.algoritmo]||'#10b981';
+
+      const filas = rs.map(r=>{
+        const c=COLORS[r.algoritmo]||'#aaa';
+        return `<tr>
+          <td><span style="color:${c};margin-right:4px">●</span>${r.algoritmo}${r.distancia_km===minD?' <span style="color:#10b981;font-size:9px">★</span>':''}</td>
+          <td class="${r.tiempo_ms===minT?'bv':''}">${r.tiempo_ms}ms</td>
+          <td>${r.nodos_explorados.toLocaleString()}</td>
+          <td class="${r.distancia_km===minD?'bv':''}">${r.distancia_km} km</td>
+          <td>${(r.ruta?.length||1)-1}</td>
+        </tr>`;
+      }).join('');
+
+      cont.innerHTML+=`
+        <div class="exp-caso">
+          <div class="exp-ttl">
+            <div class="exp-dot"></div>${exp.caso}
+            <span style="margin-left:auto;font-size:9px;color:var(--muted);font-weight:400;font-family:monospace">
+              ganador: <span style="color:${gc};font-weight:700">${ganador?.algoritmo||'—'}</span>
+            </span>
+          </div>
+          <table class="exp-tbl">
+            <thead><tr><th>Algoritmo</th><th>Tiempo</th><th>Nodos</th><th>Distancia</th><th>Saltos</th></tr></thead>
+            <tbody>${filas}</tbody>
+          </table>
+        </div>`;
+    });
+
+  } catch(e){ alert('Error al cargar experimentos'); }
+  finally {
+    loader.classList.remove('active');
+    document.querySelector('.btn-run').disabled=false;
+    document.getElementById('loader-txt').textContent='Ejecutando...';
+  }
+  switchTab('experimentos');
+}
+</script>
+
+<!-- Reemplaza YOUR_API_KEY con tu clave de Google Maps -->
+<script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBMiBO94flI8MQVMijJWghhRx_7NDgRdog&callback=initMap"></script>
+</body>
+</html>
